@@ -75,6 +75,10 @@ public class initSounds {
 	public static final RegistryObject<SoundEvent> ITEM_HEAVY_AR_FIRE = register("item.heavy_ar.fire");
 	public static final RegistryObject<SoundEvent> ITEM_HEAVY_AR_ENCHANTED_FIRE = register("item.heavy_ar.enchanted_fire");
 	public static final RegistryObject<SoundEvent> ITEM_HEAVY_AR_SILENCED_FIRE = register("item.heavy_ar.silenced_fire");
+	public static final RegistryObject<SoundEvent> ITEM_HEAVY_AR_MAG_RELEASE = register("item.heavy_ar.mag_release_hit");
+	public static final RegistryObject<SoundEvent> ITEM_HEAVY_AR_MAG_OUT = register("item.heavy_ar.mag_out");
+	public static final RegistryObject<SoundEvent> ITEM_HEAVY_AR_MAG_KNOCK = register("item.heavy_ar.mag_knock");
+	public static final RegistryObject<SoundEvent> ITEM_HEAVY_AR_MAG_IN = register("item.heavy_ar.mag_in");
 	public static final RegistryObject<SoundEvent> ITEM_HEAVY_AR_COCK = register("item.heavy_ar.cock");
 
 	public static final RegistryObject<SoundEvent> ITEM_BATTLE_RIFLE_FIRE = register("item.battle_rifle.fire");

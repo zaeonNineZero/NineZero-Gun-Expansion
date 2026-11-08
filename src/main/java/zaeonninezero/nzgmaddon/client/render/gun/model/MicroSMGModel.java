@@ -83,7 +83,6 @@ public class MicroSMGModel implements IOverrideModel
         
         Vec3 mag2Translations = Vec3.ZERO;
         Vec3 mag2Rotations = Vec3.ZERO;
-        Vec3 mag2RotOffset = Vec3.ZERO;
         
         if(isPlayer && correctContext && !disableAnimations)
         {
@@ -97,7 +96,6 @@ public class MicroSMGModel implements IOverrideModel
 					
         			mag2Translations = GunAnimationHelper.getSmartAnimationTrans(stack, player, partialTicks, "magazine");
         	        mag2Rotations = GunAnimationHelper.getSmartAnimationRot(stack, player, partialTicks, "magazine");
-        	        mag2RotOffset = GunAnimationHelper.getSmartAnimationRotOffset(stack, player, partialTicks, "magazine");
         		}
 	    		catch(NoClassDefFoundError ignored) {
 	            	disableAnimations = true;
@@ -143,7 +141,7 @@ public class MicroSMGModel implements IOverrideModel
 		// Pop pose to compile everything in the render matrix.
         poseStack.popPose();
 
-		// Magazine model selection (doing this first because we are going to render up to two magazine)
+		// Magazine model selection (applies for both magazine components)
         SpecialModels magModel = SpecialModels.MICRO_SMG_MAGAZINE;
         try {
         	ItemStack magStack = Gun.getAttachment(IAttachment.Type.byTagKey("Magazine"), stack);
@@ -173,15 +171,15 @@ public class MicroSMGModel implements IOverrideModel
         poseStack.popPose();
         
         // Magazine 2 - transforms and rendering
-        if(isPlayer && isFirstPerson && !disableAnimations && shouldRender2ndMagazine(stack))
+        if(isPlayer && isFirstPerson && !disableAnimations && shouldRender2ndMagazine(stack, Minecraft.getInstance().player, partialTicks))
         {
         poseStack.pushPose();
 		// Apply transformations to this part.
         {
-        	if(magTranslations!=Vec3.ZERO)
-        	poseStack.translate(magTranslations.x*0.0625, magTranslations.y*0.0625, magTranslations.z*0.0625);
-        	if(magRotations!=Vec3.ZERO)
-               GunAnimationHelper.rotateAroundOffset(poseStack, magRotations, magRotOffset);
+        	if(mag2Translations!=Vec3.ZERO)
+        	poseStack.translate(mag2Translations.x*0.0625, mag2Translations.y*0.0625, mag2Translations.z*0.0625);
+        	if(mag2Rotations!=Vec3.ZERO)
+               GunAnimationHelper.rotateAroundOffset(poseStack, mag2Rotations, magRotOffset);
     	}
         RenderUtil.renderModel(magModel.getModel(), transformType, null, stack, parent, poseStack, buffer, light, overlay);
 		// Pop pose to compile everything in the render matrix.
@@ -197,12 +195,14 @@ public class MicroSMGModel implements IOverrideModel
     }
     
     //Code check for rendering the second magazine.
-    public boolean shouldRender2ndMagazine(ItemStack gunStack)
+    public boolean shouldRender2ndMagazine(ItemStack gunStack, Player player, float partialTicks)
     {
         if(CGMExpandedHelper.isExpandedInstalled())
         {
-        	float progress = (ReloadHandler.get().getReloadTimer()>=0.8 ? GunRenderingHandler.get().getReloadDeltaTime(gunStack) : 0);
-        	if (GunAnimationHelper.getAnimationValue("reload", gunStack, progress, "magazine2", "renderPart")>=1)
+        	String animType = GunAnimationHelper.getSmartAnimationType(gunStack, player, partialTicks);
+        	float progress = GunAnimationHelper.getSpecificAnimationProgress(animType, gunStack, player, partialTicks);
+        	//float progress = ? (ReloadHandler.get().getReloadTimer()>=0.8 ? GunRenderingHandler.get().getReloadDeltaTime(gunStack) : 0);
+        	if (GunAnimationHelper.getAnimationValue(animType, gunStack, progress, "magazine2", "renderPart")>=1)
         	return true;
         	else
         	return false;

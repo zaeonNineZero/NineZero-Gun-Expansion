@@ -3,7 +3,12 @@ package zaeonninezero.nzgmaddon.client.render.gun.model;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mrcrayfish.guns.GunMod;
 import com.mrcrayfish.guns.client.GunModel;
+import com.mrcrayfish.guns.client.handler.GunRenderingHandler;
+import com.mrcrayfish.guns.client.handler.ReloadHandler;
+
 import zaeonninezero.nzgmaddon.client.SpecialModels;
+import zaeonninezero.nzgmaddon.util.CGMExpandedHelper;
+
 import com.mrcrayfish.guns.client.render.gun.IOverrideModel;
 import com.mrcrayfish.guns.client.util.GunAnimationHelper;
 import com.mrcrayfish.guns.client.util.RenderUtil;
@@ -75,6 +80,9 @@ public class HeavyAssaultRifleModel implements IOverrideModel
         Vec3 magRotations = Vec3.ZERO;
         Vec3 magRotOffset = Vec3.ZERO;
         
+        Vec3 mag2Translations = Vec3.ZERO;
+        Vec3 mag2Rotations = Vec3.ZERO;
+        
         if(isPlayer && correctContext && !disableAnimations)
         {
         	try {
@@ -84,6 +92,9 @@ public class HeavyAssaultRifleModel implements IOverrideModel
         			magTranslations = GunAnimationHelper.getSmartAnimationTrans(stack, player, partialTicks, "magazine");
         	        magRotations = GunAnimationHelper.getSmartAnimationRot(stack, player, partialTicks, "magazine");
         	        magRotOffset = GunAnimationHelper.getSmartAnimationRotOffset(stack, player, partialTicks, "magazine");
+					
+        			mag2Translations = GunAnimationHelper.getSmartAnimationTrans(stack, player, partialTicks, "magazine2");
+        	        mag2Rotations = GunAnimationHelper.getSmartAnimationRot(stack, player, partialTicks, "magazine2");
         		}
 	    		catch(NoClassDefFoundError ignored) {
 	            	disableAnimations = true;
@@ -126,17 +137,7 @@ public class HeavyAssaultRifleModel implements IOverrideModel
 		// Pop pose to compile everything in the render matrix.
         poseStack.popPose();
         
-        // Magazine transforms
-        poseStack.pushPose();
-		// Apply transformations to this part.
-        if(isPlayer && isFirstPerson && !disableAnimations)
-        {
-        	if(magTranslations!=Vec3.ZERO)
-        	poseStack.translate(magTranslations.x*0.0625, magTranslations.y*0.0625, magTranslations.z*0.0625);
-        	if(magRotations!=Vec3.ZERO)
-               GunAnimationHelper.rotateAroundOffset(poseStack, magRotations, magRotOffset);
-    	}
-		// Magazine model selection and rendering
+        // Magazine model selection (applies for both magazine components)
         SpecialModels magModel = SpecialModels.HEAVY_AR_MAGAZINE;
         try {
         	ItemStack magStack = Gun.getAttachment(IAttachment.Type.byTagKey("Magazine"), stack);
@@ -151,9 +152,35 @@ public class HeavyAssaultRifleModel implements IOverrideModel
 		}
 		catch(Error ignored) {} catch(Exception ignored) {}
         
+        // Magazine 1 - transforms and rendering
+        poseStack.pushPose();
+		// Apply transformations to this part.
+        if(isPlayer && isFirstPerson && !disableAnimations)
+        {
+        	if(magTranslations!=Vec3.ZERO)
+        	poseStack.translate(magTranslations.x*0.0625, magTranslations.y*0.0625, magTranslations.z*0.0625);
+        	if(magRotations!=Vec3.ZERO)
+               GunAnimationHelper.rotateAroundOffset(poseStack, magRotations, magRotOffset);
+    	}
         RenderUtil.renderModel(magModel.getModel(), transformType, null, stack, parent, poseStack, buffer, light, overlay);
 		// Pop pose to compile everything in the render matrix.
         poseStack.popPose();
+        
+        // Magazine 2 - transforms and rendering
+        if(isPlayer && isFirstPerson && !disableAnimations && shouldRender2ndMagazine(stack, Minecraft.getInstance().player, partialTicks))
+        {
+        poseStack.pushPose();
+		// Apply transformations to this part.
+        {
+        	if(mag2Translations!=Vec3.ZERO)
+        	poseStack.translate(mag2Translations.x*0.0625, mag2Translations.y*0.0625, mag2Translations.z*0.0625);
+        	if(mag2Rotations!=Vec3.ZERO)
+               GunAnimationHelper.rotateAroundOffset(poseStack, mag2Rotations, magRotOffset);
+    	}
+        RenderUtil.renderModel(magModel.getModel(), transformType, null, stack, parent, poseStack, buffer, light, overlay);
+		// Pop pose to compile everything in the render matrix.
+        poseStack.popPose();
+    	}
     }
     
     //NBT fetch code for skin variants - ported from the "hasAmmo" function under common/Gun.java
@@ -168,5 +195,20 @@ public class HeavyAssaultRifleModel implements IOverrideModel
     {
         CompoundTag tag = gunStack.getOrCreateTag();
         return tag.getInt(tag_name);
+    }
+    
+    //Code check for rendering the second magazine.
+    public boolean shouldRender2ndMagazine(ItemStack gunStack, Player player, float partialTicks)
+    {
+        if(CGMExpandedHelper.isExpandedInstalled())
+        {
+        	String animType = GunAnimationHelper.getSmartAnimationType(gunStack, player, partialTicks);
+        	float progress = GunAnimationHelper.getSpecificAnimationProgress(animType, gunStack, player, partialTicks);
+        	if (GunAnimationHelper.getAnimationValue(animType, gunStack, progress, "magazine2", "renderPart")>=1)
+        	return true;
+        	else
+        	return false;
+		}
+        return false;
     }
 }
